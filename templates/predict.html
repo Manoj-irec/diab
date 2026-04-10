@@ -1,0 +1,149 @@
+{% extends "doctorlayout.html" %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+  <h2 class="text-center mb-4 text-primary">
+    🩺 Diabetes Reversal Prediction (KNN Model)
+  </h2>
+
+  {% if result %}
+  <div class="alert alert-info shadow-sm text-center">
+    <h5 class="mb-1">
+      Prediction Result: 
+      <strong class="text-success">{{ prediction }}</strong>
+    </h5>
+   <!-- {% if probability is not none %}
+      <p class="mb-0">Model Confidence: {{ (probability * 100) | round(2) }}%</p>
+    {% endif %}-->
+  </div>
+  {% endif %}
+
+  <div class="card shadow-lg border-0">
+    <div class="card-body">
+      <form method="post" action="{{ url_for('predict') }}">
+        <div class="row g-3">
+
+          <div class="col-md-2">
+            <label class="form-label">Age</label>
+            <input type="number" name="age" step="1" min="1" max="120" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Gender</label>
+            <select name="gender" class="form-select" required>
+              <option value="">Select</option>
+              <option value="Male" {% if form_data and form_data.gender=='Male' %}selected{% endif %}>Male</option>
+              <option value="Female" {% if form_data and form_data.gender=='Female' %}selected{% endif %}>Female</option>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">BMI</label>
+            <input type="number" name="bmi" step="0.01" min="10" max="60" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Weight (kg)</label>
+            <input type="number" name="weight" step="0.1" min="20" max="200" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Height (cm)</label>
+            <input type="number" name="height_cm" step="0.1" min="100" max="250" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">HbA1c (%)</label>
+            <input type="number" name="hba1c" step="0.01" min="3" max="15" class="form-control"
+                   required>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label">Insulin Level</label>
+            <input type="number" name="insulin_level" step="0.01" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label">C-Peptide Level</label>
+            <input type="number" name="c_peptide_level" step="0.001" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Sleep Hours</label>
+            <input type="number" name="sleep_hours" step="0.1" min="0" max="24" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Smoking Status</label>
+            <select name="smoking_status" class="form-select" required>
+              <option value="">Select</option>
+              <option value="Never" {% if form_data and form_data.smoking_status=='Never' %}selected{% endif %}>Never</option>
+              <option value="Former" {% if form_data and form_data.smoking_status=='Former' %}selected{% endif %}>Former</option>
+              <option value="Current" {% if form_data and form_data.smoking_status=='Current' %}selected{% endif %}>Current</option>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Alcohol Intake</label>
+            <select name="alcohol_intake" class="form-select" required>
+              <option value="">Select</option>
+              <option value="None" {% if form_data and form_data.alcohol_intake=='None' %}selected{% endif %}>None</option>
+              <option value="Occasional" {% if form_data and form_data.alcohol_intake=='Occasional' %}selected{% endif %}>Occasional</option>
+              <option value="Regular" {% if form_data and form_data.alcohol_intake=='Regular' %}selected{% endif %}>Regular</option>
+            </select>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label">Physical Activity Level</label>
+            <select name="physical_activity_level" class="form-select" required>
+              <option value="">Select</option>
+              <option value="Sedentary" {% if form_data and form_data.physical_activity_level=='Sedentary' %}selected{% endif %}>Sedentary</option>
+              <option value="Moderate" {% if form_data and form_data.physical_activity_level=='Moderate' %}selected{% endif %}>Moderate</option>
+              <option value="Active" {% if form_data and form_data.physical_activity_level=='Active' %}selected{% endif %}>Active</option>
+            </select>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label">Medication Type</label>
+            <select name="medication_type" class="form-select" required>
+              <option value="">Select</option>
+              <option value="Oral" {% if form_data and form_data.medication_type=='Oral' %}selected{% endif %}>Oral</option>
+              <option value="Insulin" {% if form_data and form_data.medication_type=='Insulin' %}selected{% endif %}>Insulin</option>
+              <option value="Both" {% if form_data and form_data.medication_type=='Both' %}selected{% endif %}>Both</option>
+            </select>
+          </div>
+
+          <div class="col-md-2">
+            <label class="form-label">Dosage (mg)</label>
+            <input type="number" name="dosage" step="0.01" class="form-control"
+                    required>
+          </div>
+
+          <div class="col-md-3">
+            <label class="form-label">Follow-up Duration</label>
+            <input type="number" name="followup_duration" step="1" min="0" class="form-control"
+                    required>
+          </div>
+
+        </div>
+
+        <div class="mt-4 text-center">
+          <button type="submit" class="btn btn-success px-4">🔍 Predict</button>
+          <a href="{{ url_for('predict') }}" class="btn btn-outline-secondary px-4">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="text-center text-muted mt-3">
+    <small>Target column: <strong>diabetes_reversed</strong></small>
+  </div>
+</div>
+{% endblock %}
