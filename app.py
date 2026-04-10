@@ -1,16 +1,20 @@
 # app.py
-from flask import Flask, render_template, request, redirect, session, url_for, flash
-import numpy as np
-import joblib
-import webbrowser
-from werkzeug.serving import is_running_from_reloader
-import mysql.connector
-import pandas as pd
 import json
+import os
 from datetime import datetime
+from pathlib import Path
+
+from flask import Flask, render_template, request, redirect, session, url_for, flash
+import joblib
+import mysql.connector
+import numpy as np
+import pandas as pd
+from werkzeug.serving import is_running_from_reloader
+
+BASE_DIR = Path(__file__).resolve().parent
 
 app=Flask(__name__)
-app.secret_key = "secret123"
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "secret123")
 
 @app.route('/')
 def index():
@@ -40,12 +44,12 @@ def userlogin():
 def get_db_connection():
     try:
         conn = mysql.connector.connect(
-            host="localhost",
-        port=3306,
-        user="root",
-        password="root",
-        database="medicaldatabase",
-         use_pure=True
+            host=os.getenv("DB_HOST", "localhost"),
+            port=int(os.getenv("DB_PORT", "3306")),
+            user=os.getenv("DB_USER", "root"),
+            password=os.getenv("DB_PASSWORD", "root"),
+            database=os.getenv("DB_NAME", "medicaldatabase"),
+            use_pure=True
         )
         return conn
     except mysql.connector.Error as e:
@@ -547,9 +551,9 @@ def knn_results():
 
 @app.route("/compare_models")
 def compare_models():
-    with open("rf_results.json", "r") as f:
+    with open(BASE_DIR / "rf_results.json", "r") as f:
         rf_results = json.load(f)
-    with open("knn_results.json", "r") as f:
+    with open(BASE_DIR / "knn_results.json", "r") as f:
         nb_results = json.load(f)
 
     return render_template(
@@ -567,8 +571,8 @@ def compare_models():
 
 # ------------------- ML Model (Prediction) -------------------
 # Load the trained pipeline (includes preprocessing + model)
-# Load the RF pipeline once on startup (adjust path if needed)
-rf_pipeline = joblib.load("knn_pipeline.pkl")  # path to your pipeline
+MODEL_PATH = Path(os.getenv("MODEL_PATH", str(BASE_DIR / "knn_pipeline.pkl")))
+rf_pipeline = joblib.load(MODEL_PATH)
 
 # Optional: If your target is encoded as {0: 'No Diabetes', 1: 'Diabetes'},
 # adjust the mapping below to whatever your training label encoding was.
@@ -711,9 +715,13 @@ def patient_treatments():
 # ------------------- Run Application -------------------
 #EXECUTION OF THE APPLICATION
 if __name__ == "__main__":
-    # Only open browser once (avoid duplicate tabs when reloader runs)
-    if not is_running_from_reloader():
-        webbrowser.open_new_tab("http://127.0.0.1:5000/")
+    debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    port = int(os.getenv("PORT", "5000"))
 
-    app.run(port=5000, debug=True)
+    # Only open a browser in local development.
+    if debug and not is_running_from_reloader():
+        import webbrowser
+        webbrowser.open_new_tab(f"http://127.0.0.1:{port}/")
+
+    app.run(host="0.0.0.0", port=port, debug=debug)
 #END
